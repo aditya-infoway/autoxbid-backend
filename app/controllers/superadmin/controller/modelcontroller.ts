@@ -8,6 +8,7 @@ import { createUploader } from "../../../middleware/upload";
 
 const Model = db.model;
 const Brand = db.brand;
+const Category = db.category;
 
 const UPLOAD_ROOT = path.join(process.cwd(), "Uploadimages");
 const MODEL_DIR = path.join(UPLOAD_ROOT, "model");
@@ -34,12 +35,29 @@ const deleteLogo = (logo: string | null | undefined) => {
 };
 
 // Brand exist karta hai (aur needActive ho to active bhi) ya nahi
-const checkBrand = async (brandId: number, needActive: boolean) => {
-  const brand = await Brand.findOne({ where: { brandId, delete: 0 } });
+const checkChain = async (
+  categoryId: number,
+  brandId: number,
+  companyId: number,
+  needActive: boolean,
+) => {
+  const category = await Category.findOne({
+    where: { categoryId, companyId, delete: 0 },
+  });
+  if (!category) return "Category not found.";
 
+  const brand = await Brand.findOne({
+    where: { brandId, companyId, delete: 0 },
+  });
   if (!brand) return "Brand not found.";
-  if (needActive && brand.status !== "active") {
-    return "Selected brand is inactive.";
+
+  if (Number(brand.categoryId) !== categoryId) {
+    return "Selected brand does not belong to the selected category.";
+  }
+
+  if (needActive) {
+    if (category.status !== "active") return "Selected category is inactive.";
+    if (brand.status !== "active") return "Selected brand is inactive.";
   }
   return null;
 };
@@ -47,19 +65,31 @@ const checkBrand = async (brandId: number, needActive: boolean) => {
 // CREATE MODEL
 export const createModel = async (req: Request, res: Response) => {
   try {
-    const { brandId, modelName, status } = req.body;
+    const { companyId, categoryId, brandId, modelName, status } = req.body;
+    const companyIdNum = Number(companyId);
+    const categoryIdNum = Number(categoryId);
     const brandIdNum = Number(brandId);
-
-    if (!brandIdNum || !modelName || !modelName.trim()) {
+    if (
+      !companyIdNum ||
+      !categoryIdNum ||
+      !brandIdNum ||
+      !modelName ||
+      !modelName.trim()
+    ) {
       if (req.file) deleteLogo(req.file.filename);
 
       return res.status(400).json({
         success: false,
-        message: "Brand and model name are required.",
+        message: "Company, category, brand and model name are required.",
       });
     }
 
-    const brandError = await checkBrand(brandIdNum, true);
+    const brandError = await checkChain(
+      categoryIdNum,
+      brandIdNum,
+      companyIdNum,
+      true,
+    );
     if (brandError) {
       if (req.file) deleteLogo(req.file.filename);
 
@@ -69,6 +99,7 @@ export const createModel = async (req: Request, res: Response) => {
     // Same brand ke andar same model name nahi hona chahiye
     const existingModel = await Model.findOne({
       where: {
+        companyId: companyIdNum,
         brandId: brandIdNum,
         [Op.and]: [
           where(fn("LOWER", col("modelName")), modelName.trim().toLowerCase()),
@@ -90,6 +121,8 @@ export const createModel = async (req: Request, res: Response) => {
       const oldLogo = existingModel.logo;
 
       await existingModel.update({
+        companyId: companyIdNum,
+        categoryId: categoryIdNum,
         modelName: modelName.trim(),
         logo: req.file ? toLogoPath(req.file.filename) : existingModel.logo,
         status: status || "active",
@@ -107,6 +140,8 @@ export const createModel = async (req: Request, res: Response) => {
     }
 
     const model = await Model.create({
+      companyId: companyIdNum,
+      categoryId: categoryIdNum,
       brandId: brandIdNum,
       modelName: modelName.trim(),
       logo: req.file ? toLogoPath(req.file.filename) : null,
@@ -134,8 +169,14 @@ export const createModel = async (req: Request, res: Response) => {
 // GET ALL MODELS
 export const getAllModels = async (req: Request, res: Response) => {
   try {
+    const companyId = Number(req.query.companyId);
+    if (!companyId) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Company ID is required." });
+    }
     const models = await Model.findAll({
-      where: { delete: 0 },
+      where: { delete: 0, companyId },
       order: [["modelId", "DESC"]],
     });
 
@@ -156,6 +197,7 @@ export const getAllModels = async (req: Request, res: Response) => {
 export const getModelById = async (req: Request, res: Response) => {
   try {
     const modelId = Number(req.params.modelId);
+    const companyId = Number(req.query.companyId);
 
     if (!Number.isInteger(modelId) || modelId <= 0) {
       return res.status(400).json({
@@ -165,7 +207,7 @@ export const getModelById = async (req: Request, res: Response) => {
     }
 
     const model = await Model.findOne({
-      where: { modelId, delete: 0 },
+      where: { modelId, ...(companyId && { companyId }), delete: 0 },
     });
 
     if (!model) {
@@ -191,9 +233,16 @@ export const getModelById = async (req: Request, res: Response) => {
 // UPDATE MODEL
 export const updateModel = async (req: Request, res: Response) => {
   try {
-    const { modelId, brandId, modelName, status } = req.body;
+    const { modelId, companyId, categoryId, brandId, modelName, status } =
+      req.body;
 
-    if (!modelId || !brandId || !modelName?.trim()) {
+    if (
+      !modelId ||
+      !companyId ||
+      !categoryId ||
+      !brandId ||
+      !modelName?.trim()
+    ) {
       if (req.file) deleteLogo(req.file.filename);
 
       return res.status(400).json({
@@ -203,7 +252,11 @@ export const updateModel = async (req: Request, res: Response) => {
     }
 
     const model = await Model.findOne({
-      where: { modelId: Number(modelId), delete: 0 },
+      where: {
+        modelId: Number(modelId),
+        companyId: Number(companyId),
+        delete: 0,
+      },
     });
 
     if (!model) {
@@ -216,12 +269,19 @@ export const updateModel = async (req: Request, res: Response) => {
     }
 
     const brandIdNum = Number(brandId);
+    const categoryIdNum = Number(categoryId);
 
     // Active check sirf tab jab brand badla ho
     // (table toggle me brand inactive ho tab bhi status update ho sake)
-    const brandChanged = brandIdNum !== Number(model.brandId);
-    const brandError = await checkBrand(brandIdNum, brandChanged);
-
+    const chainChanged =
+      brandIdNum !== Number(model.brandId) ||
+      categoryIdNum !== Number(model.categoryId);
+    const brandError = await checkChain(
+      categoryIdNum,
+      brandIdNum,
+      Number(companyId),
+      chainChanged,
+    );
     if (brandError) {
       if (req.file) deleteLogo(req.file.filename);
 
@@ -231,6 +291,7 @@ export const updateModel = async (req: Request, res: Response) => {
     const existingModel = await Model.findOne({
       where: {
         modelId: { [Op.ne]: Number(modelId) },
+        companyId: Number(companyId),
         brandId: brandIdNum,
         delete: 0,
         [Op.and]: [
@@ -251,6 +312,7 @@ export const updateModel = async (req: Request, res: Response) => {
     const oldLogo = model.logo;
 
     await model.update({
+      categoryId: categoryIdNum,
       brandId: brandIdNum,
       modelName: modelName.trim(),
       status: status || model.status,
@@ -281,9 +343,15 @@ export const updateModel = async (req: Request, res: Response) => {
 export const deleteModel = async (req: Request, res: Response) => {
   try {
     const modelId = Number(req.body.modelId);
+    const companyId = Number(req.body.companyId);
+    if (!companyId) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Company ID is required." });
+    }
 
     const model = await Model.findOne({
-      where: { modelId, delete: 0 },
+      where: { modelId, companyId, delete: 0 },
     });
 
     if (!model) {
@@ -314,7 +382,7 @@ export const deleteModel = async (req: Request, res: Response) => {
 export const updateModelStatus = async (req: Request, res: Response) => {
   try {
     const modelId = Number(req.params.modelId);
-    const { status } = req.body;
+    const { status, companyId } = req.body;
 
     if (!["active", "inactive"].includes(status)) {
       return res.status(400).json({
@@ -324,7 +392,7 @@ export const updateModelStatus = async (req: Request, res: Response) => {
     }
 
     const model = await Model.findOne({
-      where: { modelId, delete: 0 },
+      where: { modelId, ...(companyId && { companyId: Number(companyId) }), delete: 0 },
     });
 
     if (!model) {

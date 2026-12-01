@@ -6,6 +6,7 @@ import db from "../../../models";
 const Year = db.year;
 const Brand = db.brand;
 const Model = db.model;
+const Category = db.category;
 
 const isValidYear = (value: number) =>
   Number.isInteger(value) && value >= 1900 && value <= 2100;
@@ -14,42 +15,65 @@ const isValidYear = (value: number) =>
 // - dono exist karein
 // - model selected brand ka ho
 // - needActive true ho to dono active hon
-const checkBrandAndModel = async (
+const checkChain = async (
+  categoryId: number,
   brandId: number,
   modelId: number,
+  companyId: number,
   needActive: boolean,
 ) => {
-  const brand = await Brand.findOne({ where: { brandId, delete: 0 } });
+  const category = await Category.findOne({
+    where: { categoryId, companyId, delete: 0 },
+  });
+  if (!category) return "Category not found.";
+
+  const brand = await Brand.findOne({
+    where: { brandId, companyId, delete: 0 },
+  });
   if (!brand) return "Brand not found.";
 
-  const model = await Model.findOne({ where: { modelId, delete: 0 } });
+  const model = await Model.findOne({
+    where: { modelId, companyId, delete: 0 },
+  });
   if (!model) return "Model not found.";
 
+  if (Number(brand.categoryId) !== categoryId) {
+    return "Selected brand does not belong to the selected category.";
+  }
   if (Number(model.brandId) !== brandId) {
     return "Selected model does not belong to the selected brand.";
   }
 
   if (needActive) {
+    if (category.status !== "active") return "Selected category is inactive.";
     if (brand.status !== "active") return "Selected brand is inactive.";
     if (model.status !== "active") return "Selected model is inactive.";
   }
-
   return null;
 };
 
 // CREATE YEAR
 export const createYear = async (req: Request, res: Response) => {
   try {
-    const { brandId, modelId, year, status } = req.body;
+    const { companyId, categoryId, brandId, modelId, year, status } = req.body;
+
+    const companyIdNum = Number(companyId);
+    const categoryIdNum = Number(categoryId);
 
     const brandIdNum = Number(brandId);
     const modelIdNum = Number(modelId);
     const yearNum = Number(year);
 
-    if (!brandIdNum || !modelIdNum || !yearNum) {
+    if (
+      !companyIdNum ||
+      !categoryIdNum ||
+      !brandIdNum ||
+      !modelIdNum ||
+      !yearNum
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Brand, model and year are required.",
+        message: "Company, category, brand, model and year are required.",
       });
     }
 
@@ -60,20 +84,20 @@ export const createYear = async (req: Request, res: Response) => {
       });
     }
 
-    const relationError = await checkBrandAndModel(
+    const relationError = await checkChain(
+      categoryIdNum,
       brandIdNum,
       modelIdNum,
+      companyIdNum,
       true,
     );
     if (relationError) {
-      return res
-        .status(400)
-        .json({ success: false, message: relationError });
+      return res.status(400).json({ success: false, message: relationError });
     }
 
     // Same model ke andar same year nahi hona chahiye
     const existingYear = await Year.findOne({
-      where: { modelId: modelIdNum, year: yearNum },
+      where: { companyId: companyIdNum, modelId: modelIdNum, year: yearNum },
     });
 
     if (existingYear && existingYear.delete === 0) {
@@ -86,6 +110,8 @@ export const createYear = async (req: Request, res: Response) => {
     // Restore previously deleted year
     if (existingYear) {
       await existingYear.update({
+        companyId: companyIdNum,
+        categoryId: categoryIdNum,
         brandId: brandIdNum,
         status: status || "active",
         delete: 0,
@@ -100,6 +126,8 @@ export const createYear = async (req: Request, res: Response) => {
     }
 
     const newYear = await Year.create({
+      companyId: companyIdNum,
+      categoryId: categoryIdNum,
       brandId: brandIdNum,
       modelId: modelIdNum,
       year: yearNum,
@@ -125,8 +153,14 @@ export const createYear = async (req: Request, res: Response) => {
 // GET ALL YEARS
 export const getAllYears = async (req: Request, res: Response) => {
   try {
+    const companyId = Number(req.query.companyId);
+    if (!companyId) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Company ID is required." });
+    }
     const years = await Year.findAll({
-      where: { delete: 0 },
+      where: { delete: 0, companyId },
       order: [["yearId", "DESC"]],
     });
 
@@ -147,6 +181,7 @@ export const getAllYears = async (req: Request, res: Response) => {
 export const getYearById = async (req: Request, res: Response) => {
   try {
     const yearId = Number(req.params.yearId);
+    const companyId = Number(req.query.companyId);
 
     if (!Number.isInteger(yearId) || yearId <= 0) {
       return res.status(400).json({
@@ -156,7 +191,7 @@ export const getYearById = async (req: Request, res: Response) => {
     }
 
     const year = await Year.findOne({
-      where: { yearId, delete: 0 },
+      where: { yearId, ...(companyId && { companyId }), delete: 0 },
     });
 
     if (!year) {
@@ -182,13 +217,24 @@ export const getYearById = async (req: Request, res: Response) => {
 // UPDATE YEAR
 export const updateYear = async (req: Request, res: Response) => {
   try {
-    const { yearId, brandId, modelId, year, status } = req.body;
+    const { yearId, companyId, categoryId, brandId, modelId, year, status } =
+      req.body;
+
+    const companyIdNum = Number(companyId);
+    const categoryIdNum = Number(categoryId);
 
     const brandIdNum = Number(brandId);
     const modelIdNum = Number(modelId);
     const yearNum = Number(year);
 
-    if (!yearId || !brandIdNum || !modelIdNum || !yearNum) {
+    if (
+      !yearId ||
+      !companyIdNum ||
+      !categoryIdNum ||
+      !brandIdNum ||
+      !modelIdNum ||
+      !yearNum
+    ) {
       return res.status(400).json({
         success: false,
         message: "Year ID, brand, model and year are required.",
@@ -203,7 +249,7 @@ export const updateYear = async (req: Request, res: Response) => {
     }
 
     const record = await Year.findOne({
-      where: { yearId: Number(yearId), delete: 0 },
+      where: { yearId: Number(yearId), companyId: companyIdNum, delete: 0 },
     });
 
     if (!record) {
@@ -216,23 +262,25 @@ export const updateYear = async (req: Request, res: Response) => {
     // Active check sirf tab jab brand ya model badla ho
     // (table toggle me brand/model inactive ho tab bhi status update ho sake)
     const relationChanged =
+      categoryIdNum !== Number(record.categoryId) ||
       brandIdNum !== Number(record.brandId) ||
       modelIdNum !== Number(record.modelId);
 
-    const relationError = await checkBrandAndModel(
+    const relationError = await checkChain(
+      categoryIdNum,
       brandIdNum,
       modelIdNum,
+      companyIdNum,
       relationChanged,
     );
     if (relationError) {
-      return res
-        .status(400)
-        .json({ success: false, message: relationError });
+      return res.status(400).json({ success: false, message: relationError });
     }
 
     const duplicate = await Year.findOne({
       where: {
         yearId: { [Op.ne]: Number(yearId) },
+        companyId: companyIdNum,
         modelId: modelIdNum,
         year: yearNum,
         delete: 0,
@@ -247,6 +295,7 @@ export const updateYear = async (req: Request, res: Response) => {
     }
 
     await record.update({
+      categoryId: categoryIdNum,
       brandId: brandIdNum,
       modelId: modelIdNum,
       year: yearNum,
@@ -271,9 +320,15 @@ export const updateYear = async (req: Request, res: Response) => {
 export const deleteYear = async (req: Request, res: Response) => {
   try {
     const yearId = Number(req.body.yearId);
+    const companyId = Number(req.body.companyId);
+    if (!companyId) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Company ID is required." });
+    }
 
     const year = await Year.findOne({
-      where: { yearId, delete: 0 },
+      where: { yearId, companyId, delete: 0 },
     });
 
     if (!year) {
@@ -304,7 +359,7 @@ export const deleteYear = async (req: Request, res: Response) => {
 export const updateYearStatus = async (req: Request, res: Response) => {
   try {
     const yearId = Number(req.params.yearId);
-    const { status } = req.body;
+    const { status, companyId } = req.body;
 
     if (!["active", "inactive"].includes(status)) {
       return res.status(400).json({
@@ -314,7 +369,11 @@ export const updateYearStatus = async (req: Request, res: Response) => {
     }
 
     const year = await Year.findOne({
-      where: { yearId, delete: 0 },
+      where: {
+        yearId,
+        ...(companyId && { companyId: Number(companyId) }),
+        delete: 0,
+      },
     });
 
     if (!year) {

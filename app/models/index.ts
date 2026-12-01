@@ -3,15 +3,15 @@ import dbConfig from "../config/db-config";
 
 // Database connection
 const sequelize = new Sequelize({
-    database: dbConfig.DB,
-    username: dbConfig.USER,
-    password: dbConfig.PASSWORD,
-    host: dbConfig.HOST,
-    port: dbConfig.PORT,
-    dialect: dbConfig.dialect,
-    pool: dbConfig.pool,
-    logging: dbConfig.logging,
-    define: dbConfig.define,
+  database: dbConfig.DB,
+  username: dbConfig.USER,
+  password: dbConfig.PASSWORD,
+  host: dbConfig.HOST,
+  port: dbConfig.PORT,
+  dialect: dbConfig.dialect,
+  pool: dbConfig.pool,
+  logging: dbConfig.logging,
+  define: dbConfig.define,
 });
 
 // Models
@@ -30,5 +30,6 @@ db.year = require("./year").default(sequelize);
 db.variant = require("./variant").default(sequelize);
 db.companydetails = require("./companydetails").default(sequelize);
 db.financialyear = require("./financialyear").default(sequelize);
+db.category = require("./category").default(sequelize);
 // Export
 export default db;

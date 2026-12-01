@@ -9,6 +9,8 @@ const BrandModel = (sequelize: any) => {
       autoIncrement: true,
       field: "brandId",
     },
+    categoryId: { type: DataTypes.INTEGER, allowNull: true },
+    companyId: { type: DataTypes.INTEGER, allowNull: true },
 
     brandName: {
       type: DataTypes.STRING(150),

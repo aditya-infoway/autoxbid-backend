@@ -7,6 +7,7 @@ import modelRoutes from "./modelroutes";
 import yearRoutes from "./yearroutes";
 import variantRoutes from "./variantroutes";
 import companyDetailsRoutes from "./companydetailsroutes";
+import categoryRoutes from "./categoryroutes";
 export default (app: Application) => {
   // specific paths pehle, general "/superadmin" sabse last
   app.use("/superadmin/company", companyRoutes);
@@ -15,6 +16,7 @@ export default (app: Application) => {
   app.use("/master/model", modelRoutes);
   app.use("/master/year", yearRoutes);
   app.use("/master/variant", variantRoutes);
+  app.use("/master/category", categoryRoutes);
 
   app.use("/superadmin", adminRoutes);
 };
