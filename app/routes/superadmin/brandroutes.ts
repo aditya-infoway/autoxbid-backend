@@ -19,11 +19,7 @@ const router = Router();
 router.use(checkCompanyToken);
 
 // CREATE
-router.post(
-  "/create",
-  upload.single("logo"),
-  createBrand
-);
+router.post("/create", upload.single("logo"), createBrand);
 
 // LIST
 router.get("/list", getAllBrands);
@@ -32,11 +28,7 @@ router.get("/list", getAllBrands);
 router.get("/:brandId", getBrandById);
 
 // UPDATE
-router.put(
-  "/update",
-  upload.single("logo"),
-  updateBrand
-);
+router.put("/update", upload.single("logo"), updateBrand);
 
 // DELETE
 router.delete("/delete", deleteBrand);

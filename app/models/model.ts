@@ -13,6 +13,8 @@ export default (sequelize: Sequelize) => {
         type: DataTypes.INTEGER,
         allowNull: false,
       },
+     categoryId: { type: DataTypes.INTEGER, allowNull: true },
+    companyId: { type: DataTypes.INTEGER, allowNull: true },
       modelName: {
         type: DataTypes.STRING(150),
         allowNull: false,

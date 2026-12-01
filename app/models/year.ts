@@ -9,6 +9,8 @@ export default (sequelize: Sequelize) => {
         primaryKey: true,
         autoIncrement: true,
       },
+      categoryId: { type: DataTypes.INTEGER, allowNull: true },
+      companyId: { type: DataTypes.INTEGER, allowNull: true },
       brandId: {
         type: DataTypes.INTEGER,
         allowNull: false,
