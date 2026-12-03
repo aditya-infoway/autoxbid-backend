@@ -31,5 +31,7 @@ db.variant = require("./variant").default(sequelize);
 db.companydetails = require("./companydetails").default(sequelize);
 db.financialyear = require("./financialyear").default(sequelize);
 db.category = require("./category").default(sequelize);
+db.seller = require("./seller").default(sequelize);
+db.auction = require("./auction").default(sequelize);
 // Export
 export default db;

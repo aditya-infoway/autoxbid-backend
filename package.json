@@ -4,9 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "dev": "tsx watch server.ts",
-    "build": "tsc",
-    "start": "node dist/server.js"
+    "start": "tsx server.ts",
+    "build": "tsc"
   },
   "keywords": [],
   "author": "",
