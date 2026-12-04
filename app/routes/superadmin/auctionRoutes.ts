@@ -7,6 +7,11 @@ import {
   deleteAuction,
   upload,
 } from "../../controllers/superadmin/controller/auctionController";
+import {
+  downloadImportTemplate,
+  importAuctions,
+  uploadExcel,
+} from "../../controllers/superadmin/controller/auctionImportController";
 import { checkCompanyToken } from "../../middleware/companyToken";
 
 const router = Router();
@@ -34,6 +39,8 @@ const uploadFields = [
 
 router.post("/create", upload.fields(uploadFields as any), createAuction);
 router.get("/list", getAllAuctions);
+router.get("/import-template", downloadImportTemplate);
+router.post("/import", uploadExcel, importAuctions);
 router.get("/:auctionId", getAuctionById);
 router.put("/update", upload.fields(uploadFields as any), updateAuction);
 router.delete("/delete", deleteAuction);
