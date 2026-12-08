@@ -758,6 +758,8 @@ export const importAuctions = async (req: Request, res: Response) => {
                 `${col.header} is longer than ${col.max} characters`,
                 `Shorten it to ${col.max} characters or less (now ${text.length}).`,
               );
+            else if (col.pattern && !col.pattern.test(text))
+              bad(col.key, `${col.header} is not valid`, `Use ${col.hint}.`);
             else out[col.key] = text;
             break;
           case "money": {
@@ -768,11 +770,20 @@ export const importAuctions = async (req: Request, res: Response) => {
                 `${col.header} must be a valid number`,
                 "Enter a number such as 250000 (no letters or symbols).",
               );
-            else if (col.key === "startingBid" && n <= 0)
+            else if (
+              (col.key === "startingBid" || col.key === "bidIncrement") &&
+              n <= 0
+            )
               bad(
                 col.key,
-                "Starting Bid must be greater than 0",
+                `${col.header} must be greater than 0`,
                 "Enter an amount above 0.",
+              );
+            else if (!/^\d{1,10}(\.\d{1,2})?$/.test(String(n)))
+              bad(
+                col.key,
+                `${col.header} allows up to 10 digits and 2 decimals`,
+                "Example: 250000 or 250000.50.",
               );
             else out[col.key] = n;
             break;
@@ -784,6 +795,12 @@ export const importAuctions = async (req: Request, res: Response) => {
                 col.key,
                 `${col.header} must be a whole number`,
                 "Enter a whole number such as 45000.",
+              );
+            else if (col.maxDigits && String(n).length > col.maxDigits)
+              bad(
+                col.key,
+                `${col.header} can have at most ${col.maxDigits} digits`,
+                `Enter ${col.maxDigits} digits or fewer.`,
               );
             else out[col.key] = String(n);
             break;
@@ -849,15 +866,57 @@ export const importAuctions = async (req: Request, res: Response) => {
           "Inspection End Date cannot be before Inspection Start Date",
           "Set it on or after Inspection Start Date.",
         );
+
       if (
-        out.inspectionAvailable === "Yes" &&
-        (!out.inspectionStartDate || !out.inspectionEndDate)
+        (out.insuranceStatus === "Active" ||
+          out.insuranceStatus === "Expired") &&
+        values.insuranceExpiry === null
       )
         bad(
-          ["inspectionStartDate", "inspectionEndDate"],
-          "Inspection dates are required when Inspection Available is Yes",
-          "Fill both inspection dates, or set Inspection Available to No.",
+          "insuranceExpiry",
+          "Insurance Expiry is required when Insurance Status is Active or Expired",
+          "Enter the expiry date as dd-mm-yyyy, or set Insurance Status to No Insurance.",
         );
+
+      if (out.inspectionAvailable === "Yes") {
+        [
+          ["inspectionStartDate", "Start Date"],
+          ["inspectionEndDate", "End Date"],
+          ["inspectionFrom", "From time"],
+          ["inspectionTo", "To time"],
+        ].forEach(([k, label]) => {
+          if (values[k] === null)
+            bad(
+              k,
+              `Inspection ${label} is required when Inspection Available is Yes`,
+              "Fill it in, or set Inspection Available to No.",
+            );
+        });
+      }
+      if (
+        out.inspectionFrom &&
+        out.inspectionTo &&
+        out.inspectionTo <= out.inspectionFrom
+      )
+        bad(
+          "inspectionTo",
+          "Inspection To time must be after From time",
+          "Set a later To time, e.g. From 10:00, To 17:00.",
+        );
+
+      if (out.autoExtension === "Yes") {
+        [
+          ["extensionMinutes", "Extension Minutes"],
+          ["maxExtensions", "Max Extensions"],
+        ].forEach(([k, label]) => {
+          if (values[k] === null)
+            bad(
+              k,
+              `${label} is required when Auto Extension is Yes`,
+              "Enter a whole number, or set Auto Extension to No.",
+            );
+        });
+      }
 
       // duplicate registration numbers
       if (out.registrationNo) {
