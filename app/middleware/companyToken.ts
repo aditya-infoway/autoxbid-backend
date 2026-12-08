@@ -3,7 +3,8 @@ import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import { selectWithJoins } from "../helper/index";
 
-const sha256 = (v: string) => crypto.createHash("sha256").update(v).digest("hex");
+const sha256 = (v: string) =>
+  crypto.createHash("sha256").update(v).digest("hex");
 
 // 403 isliye: ApiHelper.tsx 403 pe automatic Logout() kar deta hai
 const deny = (res: Response, message: string) =>
