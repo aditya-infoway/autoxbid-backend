@@ -193,6 +193,14 @@ export const registerBuyer = Joi.object({
     "any.required": "Account number is required",
   }),
 
+  confirmAccount: Joi.string()
+    .valid(Joi.ref("accountNumber"))
+    .required()
+    .messages({
+      "any.only": "Account numbers do not match",
+      "any.required": "Confirm account number is required",
+    }),
+
   ifsc: Joi.string().length(11).uppercase().required().messages({
     "string.empty": "IFSC code is required",
     "string.length": "IFSC code must be exactly 11 characters",
