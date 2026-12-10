@@ -10,6 +10,7 @@ import companyDetailsRoutes from "./companydetailsroutes";
 import categoryRoutes from "./categoryroutes";
 import sellerRoutes from "./sellerRoutes";
 import auctionRoutes from "./auctionRoutes";
+import buyerRoutes from "./buyerRoutes";
 export default (app: Application) => {
   // specific paths pehle, general "/superadmin" sabse last
   app.use("/superadmin/company", companyRoutes);
@@ -21,6 +22,7 @@ export default (app: Application) => {
   app.use("/master/category", categoryRoutes);
   app.use("/master/seller", sellerRoutes);
   app.use("/master/auction", auctionRoutes);
+  app.use("/superadmin/buyer", buyerRoutes);
 
   app.use("/superadmin", adminRoutes);
 };
