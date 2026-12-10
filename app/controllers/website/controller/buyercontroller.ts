@@ -56,6 +56,9 @@ export const registerBuyer = async (req: Request, res: Response) => {
   try {
     const files = req.files as { [fieldname: string]: Express.Multer.File[] };
     const { mobile, otp, ...bodyData } = req.body;
+    const email = String(bodyData.email || "")
+      .trim()
+      .toLowerCase();
 
     // STATIC OTP VERIFICATION
     if (otp !== "123456") {
@@ -74,6 +77,15 @@ export const registerBuyer = async (req: Request, res: Response) => {
       });
     }
 
+    // Check if email exists
+    const existingEmail = await Buyer.findOne({ where: { email, delete: 0 } });
+    if (existingEmail) {
+      return res.status(400).json({
+        success: false,
+        message: "This email is already registered.",
+      });
+    }
+
     // Prepare KYC JSON
     const kycDocuments = {
       panCard: getFilePath(files, "panCard"),
@@ -86,6 +98,7 @@ export const registerBuyer = async (req: Request, res: Response) => {
     // Create Buyer
     const newBuyer = await Buyer.create({
       ...bodyData,
+      email,
       mobile,
       isMobileVerified: true,
       profilePhoto: getFilePath(files, "profilePhoto"),
@@ -99,7 +112,8 @@ export const registerBuyer = async (req: Request, res: Response) => {
 
     return res.status(201).json({
       success: true,
-      message: "Registration successful. Your account is pending admin approval.",
+      message:
+        "Registration successful. Your account is pending admin approval.",
       data: {
         buyerId: newBuyer.getDataValue("buyerId"),
         fullName: newBuyer.getDataValue("fullName"),
@@ -107,6 +121,12 @@ export const registerBuyer = async (req: Request, res: Response) => {
     });
   } catch (error: any) {
     console.error("Buyer Registration Error:", error);
+    if (error.name === "SequelizeUniqueConstraintError") {
+      return res.status(400).json({
+        success: false,
+        message: "This email or mobile number is already registered.",
+      });
+    }
     return res.status(500).json({
       success: false,
       message: error.message || "Failed to register buyer.",
