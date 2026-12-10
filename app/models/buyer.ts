@@ -71,7 +71,7 @@ export default (sequelize: Sequelize) => {
       // Meta
       status: {
         type: DataTypes.ENUM("pending", "active", "blocked"),
-        defaultValue: "active",
+        defaultValue: "pending",
       },
       token: {
         type: DataTypes.TEXT,
