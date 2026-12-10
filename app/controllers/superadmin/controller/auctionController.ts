@@ -20,6 +20,17 @@ const getCompanyIdFromToken = (req: Request): number | null => {
   return id ? Number(id) : null;
 };
 
+const cleanBody = (body: Record<string, any>) => {
+  const out: Record<string, any> = {};
+  for (const [k, v] of Object.entries(body)) {
+    out[k] =
+      v === "" || v === "Invalid date" || v === "undefined" || v === "null"
+        ? null
+        : v;
+  }
+  return out;
+};
+
 // -------------------- CREATE AUCTION --------------------
 export const createAuction = async (req: Request, res: Response) => {
   try {
@@ -73,7 +84,7 @@ export const createAuction = async (req: Request, res: Response) => {
     const auctionNo = `AUC${String(nextNumber).padStart(4, "0")}`;
 
     const payload = {
-      ...req.body,
+      ...cleanBody(req.body),
       companyId,
       sellerId,
       auctionNo,
@@ -259,7 +270,7 @@ export const updateAuction = async (req: Request, res: Response) => {
     const currentDocs = existing[0].documents || {};
 
     const updatePayload: any = {
-      ...req.body,
+      ...cleanBody(req.body),
       updated: new Date(),
     };
 

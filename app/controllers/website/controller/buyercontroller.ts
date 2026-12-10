@@ -7,7 +7,7 @@ import { createUploader } from "../../../middleware/upload";
 import { sendEmail } from "../../../helper/sendEmail";
 
 const loginOtpCache = new Map<string, { code: string; expiresAt: number }>();
- 
+
 const Buyer = db.buyer;
 
 const UPLOAD_ROOT = path.join(process.cwd(), "Uploadimages");
@@ -91,31 +91,15 @@ export const registerBuyer = async (req: Request, res: Response) => {
       profilePhoto: getFilePath(files, "profilePhoto"),
       bankProof: getFilePath(files, "bankProof"),
       kycDocuments,
-      // Convert string booleans to actual booleans if they come from multipart/form-data
-      status: "active",
+      status: "pending", // admin must approve before login
       delete: 0,
       created: new Date(),
       updated: new Date(),
     });
 
-    // Generate JWT Token (Similar to admin)
-    const token = jwt.sign(
-      {
-        buyerId: newBuyer.getDataValue("buyerId"),
-        mobile: newBuyer.getDataValue("mobile"),
-        type: "buyer",
-      },
-      process.env.JWT_SECRET as string,
-      { expiresIn: "7d" },
-    );
-
-    // Save Token in Database
-    await newBuyer.update({ token });
-
     return res.status(201).json({
       success: true,
-      message: "Registration successful.",
-      token,
+      message: "Registration successful. Your account is pending admin approval.",
       data: {
         buyerId: newBuyer.getDataValue("buyerId"),
         fullName: newBuyer.getDataValue("fullName"),

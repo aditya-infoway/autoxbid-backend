@@ -88,7 +88,7 @@ export const createSeller = async (req: Request, res: Response) => {
     }
 
     // Auto generate Seller Code
-    const sellerCode = await generateSellerCode(companyName, companyId);
+    const sellerCode = await generateSellerCode(companyId);
 
     // Files (multer fields)
     const files = req.files as
@@ -374,6 +374,19 @@ export const deleteSeller = async (req: Request, res: Response) => {
     );
 
     return successResponse(res, {}, "Seller deleted successfully.");
+  } catch (error) {
+    return errorResponse(res, "Something Went Wrong", error);
+  }
+};
+
+// -------------------- PREVIEW SELLER CODE --------------------
+export const previewSellerCode = async (req: Request, res: Response) => {
+  try {
+    const companyId = getCompanyIdFromToken(req);
+    if (!companyId) return requiredmessage(res, "Unauthorized.");
+
+    const sellerCode = await generateSellerCode(companyId);
+    return successResponse(res, { sellerCode }, "Preview generated.");
   } catch (error) {
     return errorResponse(res, "Something Went Wrong", error);
   }
