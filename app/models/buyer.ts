@@ -12,7 +12,6 @@ export default (sequelize: Sequelize) => {
       mobile: {
         type: DataTypes.STRING(15),
         allowNull: false,
-        unique: true,
       },
       isMobileVerified: {
         type: DataTypes.BOOLEAN,
@@ -85,6 +84,20 @@ export default (sequelize: Sequelize) => {
       tableName: "buyer",
       freezeTableName: true,
       timestamps: false,
+      indexes: [
+        {
+          unique: true,
+          fields: ["mobile"],
+          name: "buyer_mobile_active_unique",
+          where: { delete: 0 },
+        },
+        {
+          unique: true,
+          fields: ["email"],
+          name: "buyer_email_active_unique",
+          where: { delete: 0 },
+        },
+      ],
     },
   );
 };

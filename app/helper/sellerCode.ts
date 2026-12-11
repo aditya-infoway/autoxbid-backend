@@ -12,11 +12,23 @@ interface LastSellerRow {
  * - 3-digit running serial per company per FY
  */
 export const generateSellerCode = async (
-  companyName: string,
   companyId: number | string,
 ): Promise<string> => {
-  // 1. Prefix from company name
-  const prefix = String(companyName || "SEL")
+  // 1. Prefix from the logged-in company's profile name (companydetails)
+  const profileRows = (await selectWithJoinsV2(
+    "companydetails",
+    [],
+    {
+      '"companydetails"."companyId"': companyId,
+      '"companydetails"."delete"': 0,
+    },
+    ['"companydetails"."companyName"'],
+    [['"companydetails"."companyDetailsId"', "ASC"]],
+    1,
+    0,
+  )) as { companyName: string }[];
+
+  const prefix = String(profileRows[0]?.companyName || "SEL")
     .replace(/[^a-zA-Z]/g, "")
     .substring(0, 3)
     .toUpperCase()

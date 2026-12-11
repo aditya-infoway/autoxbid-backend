@@ -2,6 +2,7 @@ import { Router } from "express";
 
 import {
   createSeller,
+  previewSellerCode,
   getAllSellers,
   getSellerById,
   updateSeller,
@@ -31,6 +32,7 @@ router.post(
 );
 
 router.get("/list", getAllSellers);
+router.get("/preview-code", previewSellerCode);
 router.get("/:sellerId", getSellerById);
 
 router.put(
