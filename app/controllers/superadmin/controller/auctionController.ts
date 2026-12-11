@@ -31,6 +31,8 @@ const cleanBody = (body: Record<string, any>) => {
   return out;
 };
 
+const toBool = (v: any) => v === true || v === "true" || v === "1" || v === 1;
+
 // -------------------- CREATE AUCTION --------------------
 export const createAuction = async (req: Request, res: Response) => {
   try {
@@ -91,6 +93,7 @@ export const createAuction = async (req: Request, res: Response) => {
       images: imagesObj,
       documents: documentsObj,
       status: req.body.status || "draft",
+      isSponsored: toBool(req.body.isSponsored),
       created: new Date(),
       updated: new Date(),
     };
@@ -226,6 +229,7 @@ export const getAuctionById = async (req: Request, res: Response) => {
         "extensionMinutes",
         "maxExtensions",
         "terms",
+        "isSponsored",
         "status",
         "created",
         "updated",
@@ -273,6 +277,10 @@ export const updateAuction = async (req: Request, res: Response) => {
       ...cleanBody(req.body),
       updated: new Date(),
     };
+
+    if (req.body.isSponsored !== undefined) {
+      updatePayload.isSponsored = toBool(req.body.isSponsored);
+    }
 
     // Merge new files with existing JSON (only overwrite if a new file is uploaded)
     if (files) {

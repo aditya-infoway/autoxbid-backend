@@ -115,18 +115,33 @@ export const createBrand = async (req: Request, res: Response) => {
   }
 };
 
+
 // GET ALL BRANDS
 export const getAllBrands = async (req: Request, res: Response) => {
   try {
     const companyId = Number(req.query.companyId);
+    const categoryId = req.query.categoryId
+      ? Number(req.query.categoryId)
+      : null;
+
     if (!companyId) {
       return res
         .status(400)
         .json({ success: false, message: "Company ID is required." });
     }
 
+    const where: any = {
+      delete: 0,
+      companyId,
+    };
+
+    // Apply category filter only if provided
+    if (categoryId) {
+      where.categoryId = categoryId;
+    }
+
     const brands = await Brand.findAll({
-      where: { delete: 0, companyId }, // Filter by companyId
+      where,
       order: [["brandId", "DESC"]],
     });
 
@@ -136,12 +151,10 @@ export const getAllBrands = async (req: Request, res: Response) => {
       data: brands,
     });
   } catch (error: any) {
-    return res
-      .status(500)
-      .json({
-        success: false,
-        message: error.message || "Failed to fetch brands.",
-      });
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Failed to fetch brands.",
+    });
   }
 };
 

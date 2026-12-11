@@ -34,5 +34,7 @@ db.category = require("./category").default(sequelize);
 db.seller = require("./seller").default(sequelize);
 db.auction = require("./auction").default(sequelize);
 db.buyer = require("./buyer").default(sequelize);
+db.wishlist = require("./wishlist").default(sequelize);
+db.contactEnquiry = require("./contactEnquiry").default(sequelize);
 // Export
 export default db;

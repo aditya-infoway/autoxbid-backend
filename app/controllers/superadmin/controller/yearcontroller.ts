@@ -154,13 +154,37 @@ export const createYear = async (req: Request, res: Response) => {
 export const getAllYears = async (req: Request, res: Response) => {
   try {
     const companyId = Number(req.query.companyId);
+    const modelId = req.query.modelId ? Number(req.query.modelId) : null;
+    const brandId = req.query.brandId ? Number(req.query.brandId) : null;
+    const categoryId = req.query.categoryId
+      ? Number(req.query.categoryId)
+      : null;
+
     if (!companyId) {
-      return res
-        .status(400)
-        .json({ success: false, message: "Company ID is required." });
+      return res.status(400).json({
+        success: false,
+        message: "Company ID is required.",
+      });
     }
+
+    const where: any = {
+      delete: 0,
+      companyId,
+    };
+
+    // Apply filters only if they are provided
+    if (modelId) {
+      where.modelId = modelId;
+    }
+    if (brandId) {
+      where.brandId = brandId;
+    }
+    if (categoryId) {
+      where.categoryId = categoryId;
+    }
+
     const years = await Year.findAll({
-      where: { delete: 0, companyId },
+      where,
       order: [["yearId", "DESC"]],
     });
 

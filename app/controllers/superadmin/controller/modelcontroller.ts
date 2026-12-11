@@ -170,13 +170,32 @@ export const createModel = async (req: Request, res: Response) => {
 export const getAllModels = async (req: Request, res: Response) => {
   try {
     const companyId = Number(req.query.companyId);
+    const brandId = req.query.brandId ? Number(req.query.brandId) : null;
+    const categoryId = req.query.categoryId
+      ? Number(req.query.categoryId)
+      : null;
+
     if (!companyId) {
       return res
         .status(400)
         .json({ success: false, message: "Company ID is required." });
     }
+
+    const where: any = {
+      delete: 0,
+      companyId,
+    };
+
+    if (brandId) {
+      where.brandId = brandId;
+    }
+
+    if (categoryId) {
+      where.categoryId = categoryId;
+    }
+
     const models = await Model.findAll({
-      where: { delete: 0, companyId },
+      where,
       order: [["modelId", "DESC"]],
     });
 
@@ -392,7 +411,11 @@ export const updateModelStatus = async (req: Request, res: Response) => {
     }
 
     const model = await Model.findOne({
-      where: { modelId, ...(companyId && { companyId: Number(companyId) }), delete: 0 },
+      where: {
+        modelId,
+        ...(companyId && { companyId: Number(companyId) }),
+        delete: 0,
+      },
     });
 
     if (!model) {

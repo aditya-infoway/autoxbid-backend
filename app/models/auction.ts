@@ -253,6 +253,12 @@ export default (sequelize: Sequelize) => {
       field: "maxExtensions",
     },
     terms: { type: DataTypes.TEXT, allowNull: true, field: "terms" },
+    isSponsored: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+      field: "isSponsored",
+    },
 
     // --- Meta ---
     status: {

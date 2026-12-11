@@ -7,7 +7,6 @@ import {
   getBlobTempPublicUrl,
 } from "../../../helper/index";
 
-
 type Row = Record<string, any>;
 
 const sellerJoin = [
@@ -31,12 +30,13 @@ const columns = [
   '"auction"."auctionEnd"',
   '"auction"."images"',
   '"s"."companyName"',
+  '"auction"."isSponsored"',
 ];
 
 const toIso = (d: any) => (d ? new Date(d).toISOString() : null);
 
 // Shapes a DB row into the frontend `Auction` type (minus currentBid for now)
-const mapAuction = (row: Row, status: "Live" | "Upcoming") => {
+export const mapAuction = (row: Row, status: "Live" | "Upcoming") => {
   const location = [row.yardCity, row.yardState].filter(Boolean).join(", ");
   const front = row.images?.front;
 
@@ -51,6 +51,7 @@ const mapAuction = (row: Row, status: "Live" | "Upcoming") => {
     image: getBlobTempPublicUrl(front),
     status,
     endsAt: toIso(row.auctionEnd), // frontend countdown uses this
+    isSponsored: Boolean(row.isSponsored),
     opensAt: status === "Upcoming" ? toIso(row.auctionStart) : undefined,
   };
 };
@@ -70,6 +71,7 @@ export const getLiveAuctions = async (req: Request, res: Response) => {
       sellerJoin,
       {
         '"auction"."delete"': 0,
+        '"auction"."isSponsored"': false,
         '"auction"."auctionStart"': { "<=": now },
         '"auction"."auctionEnd"': { ">": now },
       },
@@ -281,5 +283,33 @@ export const getAuctionDetail = async (req: Request, res: Response) => {
     );
   } catch (error) {
     return errorResponse(res, "Failed to fetch auction", error);
+  }
+};
+
+// Live + sponsored only
+export const getSponsoredAuctions = async (req: Request, res: Response) => {
+  try {
+    const now = new Date().toISOString();
+    const rows = await selectWithJoinsV2(
+      "auction",
+      sellerJoin,
+      {
+        '"auction"."delete"': 0,
+        '"auction"."isSponsored"': true,
+        '"auction"."auctionStart"': { "<=": now },
+        '"auction"."auctionEnd"': { ">": now },
+      },
+      columns,
+      [['"auction"."auctionEnd"', "ASC"]],
+      getLimit(req),
+      0,
+    );
+    return successResponse(
+      res,
+      rows.map((r) => mapAuction(r, "Live")),
+      "Sponsored auctions fetched successfully.",
+    );
+  } catch (error) {
+    return errorResponse(res, "Failed to fetch sponsored auctions", error);
   }
 };
